@@ -1,0 +1,1259 @@
+/* =========================================
+   POETAS RENACIDXS — BOLETERÍA BRUTALISTA
+   Portado del sistema visual de PR-web/frontend/style.css
+   ========================================= */
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --black:        #0c0304;
+  --white:        #f8f1e4;
+  --red:          #e00000;
+  --red-dim:      #a80d14;
+  --wine-deep:    #1b0406;
+  --wine:         #33070b;
+  --wine-mid:     #540b11;
+  --wine-bright:  #7e1119;
+  --gold:         #e5a812;
+  --gold-light:   #f5c954;
+  --gold-border:  rgba(229, 168, 18, 0.42);
+  --parchment:    #ead7b1;
+  --parchment-deep:#d6be8f;
+  --ink:          #140707;
+  --gray:         #1f0c0e;
+  --gray-2:       #160708;
+  --green:        #00c853;
+  --amber:        #e5a812;
+  --border:       1px solid rgba(229, 168, 18, 0.24);
+  --border-strong: 1px solid rgba(229, 168, 18, 0.55);
+
+  --font-display: 'Space Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono:    'Space Mono', 'Courier New', monospace;
+  --font-gothic:  'UnifrakturMaguntia', Georgia, serif;
+
+  --nav-h: 54px;
+}
+
+html, body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-display);
+  overflow-x: hidden;
+  min-height: 100%;
+  width: 100%;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* =========================================
+   NAVBAR (FIJA SUPERIOR)
+   ========================================= */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--nav-h);
+  background: var(--black);
+  border-bottom: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  z-index: 500;
+  gap: 1rem;
+}
+
+.navbar-logo {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--white);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.navbar-logo span {
+  color: var(--red);
+}
+
+.navbar-logo .navbar-star {
+  color: var(--gold);
+  margin-right: 0.15rem;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+
+.nav-link {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 0 0.9rem;
+  white-space: nowrap;
+  transition: color 0.2s;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nav-link:first-child { border-left: none; }
+.nav-link:hover { color: var(--white); }
+.nav-link--accent { color: var(--red); font-weight: 700; }
+.nav-link--gold { color: var(--gold); font-weight: 700; }
+
+.site-footer {
+  border-top: var(--border);
+  background: var(--black);
+  padding: 1.25rem 1.5rem;
+}
+
+.site-footer__inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.site-footer__staff {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+/* =========================================
+   LAYOUT CONTENEDOR
+   ========================================= */
+.page-shell {
+  padding-top: var(--nav-h);
+  min-height: 100vh;
+}
+
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+.container--narrow {
+  max-width: 780px;
+}
+
+/* =========================================
+   TYPOGRAPHY & EDITORIAL DETAILS
+   ========================================= */
+.title-xl {
+  font-size: clamp(2.6rem, 7vw, 6.2rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.title-lg {
+  font-size: clamp(1.8rem, 4.2vw, 3.6rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.title-md {
+  font-size: clamp(1.25rem, 2.5vw, 1.8rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.55);
+  display: inline-block;
+}
+
+.prose-mono {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.divider {
+  width: 44px;
+  height: 2px;
+  background: var(--red);
+  margin-bottom: 1rem;
+}
+
+.hr-dashed {
+  border: none;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  margin: 1.5rem 0;
+}
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid var(--white);
+  background: transparent;
+  color: var(--white);
+  padding: 0.75rem 1.35rem;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+  border-radius: 0;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--black);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn--solid {
+  background: var(--white);
+  color: var(--black);
+  border-color: var(--white);
+}
+.btn--solid:hover:not(:disabled) {
+  background: transparent;
+  color: var(--white);
+}
+
+.btn--red {
+  background: var(--red);
+  color: var(--white);
+  border-color: var(--red);
+}
+.btn--red:hover:not(:disabled) {
+  background: var(--red-dim);
+  border-color: var(--red-dim);
+  color: var(--white);
+}
+
+.btn--green {
+  background: var(--green);
+  color: var(--black);
+  border-color: var(--green);
+}
+.btn--green:hover:not(:disabled) {
+  background: #00e676;
+  border-color: #00e676;
+  color: var(--black);
+}
+
+.btn--danger-outline {
+  border-color: var(--red);
+  color: var(--red);
+}
+.btn--danger-outline:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--white);
+}
+
+.btn--sm {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+}
+
+.btn--full {
+  width: 100%;
+}
+
+/* =========================================
+   BADGES & STATUS CHIPS
+   ========================================= */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--white);
+  background: var(--gray);
+}
+
+.badge--red {
+  border-color: var(--red);
+  background: rgba(224, 0, 0, 0.18);
+  color: #ff6b6b;
+}
+
+.badge--amber {
+  border-color: var(--amber);
+  background: rgba(255, 179, 0, 0.14);
+  color: var(--amber);
+}
+
+.badge--green {
+  border-color: var(--green);
+  background: rgba(0, 200, 83, 0.15);
+  color: #69f0ae;
+}
+
+/* =========================================
+   HERO FEATURED EVENT
+   ========================================= */
+.hero-featured {
+  border-bottom: 1px solid var(--gold-border);
+  background:
+    radial-gradient(circle at 82% 20%, rgba(229, 168, 18, 0.14), transparent 44%),
+    radial-gradient(circle at 18% 85%, rgba(126, 17, 25, 0.45), transparent 52%),
+    repeating-linear-gradient(
+      -42deg,
+      #1b0406 0px,
+      #1b0406 38px,
+      #29060a 38px,
+      #29060a 76px
+    );
+  position: relative;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.hero-poster-frame {
+  border: 2px solid var(--gold);
+  outline: 1px solid rgba(229, 168, 18, 0.35);
+  outline-offset: 6px;
+  box-shadow: 10px 10px 0 var(--wine-bright), 12px 12px 0 rgba(229, 168, 18, 0.35);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--wine-deep);
+  position: relative;
+}
+
+.hero-poster-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.03) saturate(1.04);
+  transition: filter 0.4s ease, transform 0.5s ease;
+}
+
+.hero-poster-frame:hover img {
+  filter: contrast(1.07) saturate(1.1);
+  transform: scale(1.025);
+}
+
+.poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.75rem;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      #090909,
+      #090909 10px,
+      #121212 10px,
+      #121212 20px
+    );
+}
+
+/* =========================================
+   CAPACITY BAR
+   ========================================= */
+.capacity-bar {
+  margin: 1.25rem 0;
+}
+
+.capacity-bar__meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  margin-bottom: 0.45rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.capacity-bar__track {
+  width: 100%;
+  height: 8px;
+  background: var(--gray);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.capacity-bar__fill {
+  height: 100%;
+  background: var(--red);
+  transition: width 0.3s ease;
+}
+
+/* =========================================
+   TICKET CARDS (CARTELERA)
+   ========================================= */
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-top: 1.75rem;
+}
+
+.ticket-card {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--black);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: background 0.25s, color 0.25s, transform 0.25s, border-color 0.25s;
+  color: var(--white);
+}
+
+.ticket-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.ticket-image-container {
+  width: 100%;
+  height: 200px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+  position: relative;
+  background: var(--gray-2);
+}
+
+.ticket-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: contrast(1.04);
+  transition: filter 0.4s ease, transform 0.4s ease;
+}
+
+.ticket-body {
+  padding: 1.35rem 1rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin-bottom: 1.15rem;
+}
+
+.ticket-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  margin-top: auto;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.ticket-meta p {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.35rem 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ticket-meta p span:last-child {
+  color: var(--white);
+  text-align: right;
+}
+
+.ticket-meta p:last-child {
+  border-bottom: none;
+}
+
+.ticket-footer {
+  padding: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ticket-price {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ticket-card--interactive:hover {
+  background: var(--red);
+  color: var(--black);
+  border-color: var(--red);
+  transform: translateY(-4px);
+}
+
+.ticket-card--interactive:hover .ticket-header {
+  border-bottom-color: rgba(0, 0, 0, 0.25);
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.ticket-card--interactive:hover .ticket-image-container {
+  border-bottom-color: rgba(0, 0, 0, 0.25);
+}
+
+.ticket-card--interactive:hover .ticket-image {
+  filter: grayscale(0%) contrast(1.05);
+  transform: scale(1.04);
+}
+
+.ticket-card--interactive:hover .ticket-meta {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.ticket-card--interactive:hover .ticket-meta p {
+  border-bottom-color: rgba(0, 0, 0, 0.15);
+}
+
+.ticket-card--interactive:hover .ticket-meta p span:last-child {
+  color: var(--black);
+}
+
+.ticket-card--interactive:hover .ticket-footer {
+  border-top-color: rgba(0, 0, 0, 0.25);
+}
+
+.ticket-card--interactive:hover .btn {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+
+/* =========================================
+   BRUTALIST BOXES, FORMS & MODALS
+   ========================================= */
+.brutalist-box {
+  background: var(--black);
+  border: 2px solid var(--white);
+  padding: 1.75rem;
+  box-shadow: 8px 8px 0 var(--red);
+}
+
+.panel-card {
+  background: var(--gray-2);
+  border: var(--border);
+  padding: 1.25rem;
+}
+
+.brutalist-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.form-group label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.6);
+  letter-spacing: 0.08em;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  background: var(--gray);
+  color: var(--white);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0.75rem 0.85rem;
+  border-radius: 0;
+  width: 100%;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+
+.form-group select option {
+  background: var(--black);
+  color: var(--white);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.tier-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--gray-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  text-align: left;
+  width: 100%;
+  color: var(--white);
+}
+
+.tier-option--selected {
+  border: 2px solid var(--red);
+  background: rgba(224, 0, 0, 0.12);
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--white);
+}
+
+.qty-stepper button {
+  background: transparent;
+  color: var(--white);
+  border: none;
+  width: 44px;
+  height: 44px;
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.qty-stepper button:hover:not(:disabled) {
+  background: var(--white);
+  color: var(--black);
+}
+
+.qty-stepper span {
+  min-width: 52px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* =========================================
+   MODALS
+   ========================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.86);
+  backdrop-filter: blur(4px);
+  z-index: 600;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.modal-content {
+  background: var(--black);
+  border: 3px solid var(--white);
+  width: 560px;
+  max-width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 1.75rem;
+  box-shadow: 10px 10px 0 var(--red);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.35rem;
+  padding-bottom: 0.85rem;
+  border-bottom: var(--border);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+}
+
+/* =========================================
+   DIGITAL TICKET VIEW (/boleta/[token])
+   ========================================= */
+.digital-ticket {
+  max-width: 440px;
+  margin: 0 auto;
+  border: 2px solid var(--gold);
+  outline: 1px solid rgba(229, 168, 18, 0.35);
+  outline-offset: 6px;
+  background:
+    repeating-linear-gradient(
+      -42deg,
+      #1b0406 0px,
+      #1b0406 28px,
+      #250609 28px,
+      #250609 56px
+    );
+  box-shadow: 12px 12px 0 var(--wine-bright);
+}
+
+.digital-ticket__top {
+  background: linear-gradient(90deg, var(--wine-mid), var(--wine-bright));
+  border-bottom: 1px solid var(--gold);
+  color: var(--gold-light);
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.digital-ticket__section {
+  padding: 1.35rem 1.25rem;
+}
+
+.digital-ticket__perf {
+  border-top: 2px dashed rgba(255, 255, 255, 0.3);
+  position: relative;
+}
+
+.digital-ticket__qr-wrap {
+  background: var(--white);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 auto;
+  width: fit-content;
+}
+
+/* =========================================
+   ADMIN & DOOR UTILITIES
+   ========================================= */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.9rem;
+  margin: 1.25rem 0;
+}
+
+.stat-card {
+  border: var(--border);
+  background: var(--gray-2);
+  padding: 1rem;
+}
+
+.stat-card__value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  margin-top: 0.35rem;
+}
+
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.order-card {
+  border: var(--border);
+  background: var(--gray-2);
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.order-card--stale {
+  border-color: var(--red);
+}
+
+.scan-banner {
+  padding: 1.5rem;
+  border: 3px solid var(--white);
+  margin-bottom: 1.25rem;
+}
+
+.scan-banner--ok {
+  background: rgba(0, 200, 83, 0.18);
+  border-color: var(--green);
+}
+
+.scan-banner--err {
+  background: rgba(224, 0, 0, 0.22);
+  border-color: var(--red);
+}
+
+.alert-box {
+  padding: 0.9rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: none;
+  border: 1px solid var(--white);
+  background: var(--gray);
+}
+
+.alert-box--error {
+  border-color: var(--red);
+  background: rgba(224, 0, 0, 0.15);
+  color: #ffb3b3;
+}
+
+.alert-box--success {
+  border-color: var(--green);
+  background: rgba(0, 200, 83, 0.14);
+  color: #b9f6ca;
+}
+
+/* =========================================
+   KUMBIA BOHEMIA — ESTÉTICA DE AFICHES
+   ========================================= */
+.btn--gold {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+  font-weight: 900;
+}
+
+.btn--gold:hover:not(:disabled) {
+  background: var(--gold-light);
+  border-color: var(--gold-light);
+  color: var(--ink);
+}
+
+.title-gothic {
+  font-family: var(--font-gothic);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0.015em;
+  color: var(--gold);
+  line-height: 0.96;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.title-gothic--xl {
+  font-size: clamp(2.7rem, 6.2vw, 4.9rem);
+}
+
+.title-gothic--lg {
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+}
+
+.title-gothic--md {
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+}
+
+.ornament-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.85rem;
+}
+
+.ornament-rule::before,
+.ornament-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.ornament-rule--left::before {
+  display: none;
+}
+
+.ornament-rule--left::after {
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+/* Cinta de tarifas estilo póster (10K | 16K | 20K) */
+.price-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 0.85rem 0.9rem;
+  background: rgba(12, 3, 4, 0.72);
+  border: 1px solid var(--gold-border);
+}
+
+.price-strip__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 0 0.45rem;
+  border-right: 2px solid var(--gold);
+}
+
+.price-strip__item:last-child {
+  border-right: none;
+}
+
+.price-strip__tag {
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 0.16rem 0.42rem;
+  line-height: 1.15;
+}
+
+.price-strip__val {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  font-weight: 900;
+  color: var(--parchment);
+  letter-spacing: 0.02em;
+}
+
+/* Placa de poesía en vivo / micrófono abierto */
+.poetry-callout {
+  position: relative;
+  border: 1px solid var(--gold);
+  background: linear-gradient(135deg, rgba(112, 14, 21, 0.92), rgba(66, 9, 13, 0.95));
+  padding: 0.95rem 1.2rem;
+  margin: 1.15rem 0;
+  box-shadow: inset 0 0 0 3px rgba(12, 3, 4, 0.45);
+}
+
+.poetry-callout__title {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.poetry-callout__text {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--parchment);
+  margin-top: 0.28rem;
+  line-height: 1.5;
+}
+
+.poetry-callout--parchment {
+  background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+  color: var(--ink);
+  border: 2px solid var(--gold);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.poetry-callout--parchment .poetry-callout__text {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin-top: 0;
+}
+
+/* Sección Programación + Galería de Afiches */
+.kumbia-showcase {
+  border-bottom: 1px solid var(--gold-border);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(229, 168, 18, 0.08), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(126, 17, 25, 0.32), transparent 45%),
+    repeating-linear-gradient(
+      -42deg,
+      #140305 0px,
+      #140305 34px,
+      #1e0508 34px,
+      #1e0508 68px
+    );
+}
+
+.kumbia-showcase-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2.25rem;
+  align-items: start;
+}
+
+/* Programación con flecha borgoña -> pergamino (igual al afiche #2) */
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.schedule-row {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  border: 1px solid var(--gold);
+  background: var(--parchment);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+.schedule-row:hover {
+  transform: translateX(4px);
+}
+
+.schedule-row__time {
+  background: var(--wine);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 0.85rem 1.1rem 0.85rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+.schedule-row__artist {
+  background: linear-gradient(90deg, var(--parchment), var(--parchment-deep));
+  color: var(--ink);
+  font-family: var(--font-gothic);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  padding: 0.6rem 1rem 0.6rem 0.85rem;
+  display: flex;
+  align-items: center;
+}
+
+/* Galería de las 3 piezas oficiales */
+.poster-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.poster-card {
+  border: 1px solid var(--gold-border);
+  background: var(--wine-deep);
+  padding: 0.55rem;
+  cursor: pointer;
+  text-align: left;
+  color: var(--white);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.poster-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+  box-shadow: 6px 6px 0 var(--wine-bright);
+}
+
+.poster-card__img-wrap {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(229, 168, 18, 0.25);
+  background: #000;
+}
+
+.poster-card__img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.poster-card:hover .poster-card__img-wrap img {
+  transform: scale(1.03);
+}
+
+.poster-card__caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--parchment);
+  letter-spacing: 0.08em;
+}
+
+.poster-card__caption span:last-child {
+  color: var(--gold);
+}
+
+/* Tarjeta Medallón Poetas Renacidxs */
+.brand-medallion-card {
+  border: 1px solid var(--gold);
+  outline: 1px solid rgba(229, 168, 18, 0.25);
+  outline-offset: 5px;
+  background: var(--wine-deep);
+  overflow: hidden;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+}
+
+.brand-medallion-card img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.brand-medallion-card__foot {
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--gold-border);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+/* Lightbox de afiches */
+.lightbox-img {
+  max-width: 100%;
+  max-height: 78vh;
+  display: block;
+  margin: 0 auto;
+  border: 2px solid var(--gold);
+}
+
+/* =========================================
+   RESPONSIVE (MOBILE)
+   ========================================= */
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 0.85rem;
+  }
+
+  .navbar-logo {
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+  }
+
+  .nav-link {
+    padding: 0 0.55rem;
+    font-size: 0.62rem;
+  }
+
+  .container {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .hero-poster-frame {
+    aspect-ratio: 4 / 5;
+    box-shadow: 6px 6px 0 var(--wine-bright);
+  }
+
+  .kumbia-showcase-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .schedule-row {
+    grid-template-columns: 126px 1fr;
+  }
+
+  .schedule-row__time {
+    font-size: 0.66rem;
+    padding: 0.7rem 0.9rem 0.7rem 0.55rem;
+  }
+
+  .poster-gallery {
+    grid-template-columns: 1fr;
+  }
+
+  .price-strip {
+    gap: 0.35rem;
+    padding: 0.7rem 0.45rem;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .brutalist-box {
+    padding: 1.25rem;
+    box-shadow: 6px 6px 0 var(--red);
+  }
+
+  .ticket-card--interactive:hover {
+    transform: none;
+  }
+}

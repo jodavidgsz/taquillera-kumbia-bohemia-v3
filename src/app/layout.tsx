@@ -31,14 +31,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/e/5-diciembre" className="nav-link nav-link--gold">
               Kumbia Bohemia
             </Link>
-            <a
-              href="https://poetasrenacidos.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="nav-link"
-            >
-              Web Oficial
-            </a>
           </div>
         </nav>
         <main className="page-shell">{children}</main>

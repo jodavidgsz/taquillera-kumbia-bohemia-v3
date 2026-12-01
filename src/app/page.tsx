@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { listEvents } from '@/lib/db';
 import { formatCop, formatEventDate, getPublicCapacityDisplay } from '@/lib/format';
@@ -136,7 +137,13 @@ export default async function HomePage() {
 
               <div className="hero-poster-frame">
                 {featured.posterUrl ? (
-                  <img src={featured.posterUrl} alt={featured.title} />
+                  <Image
+                    src={featured.posterUrl}
+                    alt={featured.title}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 480px"
+                    priority
+                  />
                 ) : (
                   <div className="poster-fallback">
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -163,7 +170,7 @@ export default async function HomePage() {
         <section className="container">
           <div className="brutalist-box" style={{ maxWidth: '600px', margin: '3rem auto' }}>
             <div className="divider" />
-            <h1 className="title-md">SIN EVENTOS PUBLICADOS AÚN</h1>
+            <h2 className="title-md">SIN EVENTOS PUBLICADOS AÚN</h2>
             <p className="prose-mono" style={{ marginTop: '0.75rem' }}>
               Pronto anunciaremos nuestra próxima fecha cultural. Si haces parte del equipo,
               ingresa al panel de administración para publicar un evento.
@@ -209,7 +216,13 @@ export default async function HomePage() {
                   </div>
                   <div className="ticket-image-container">
                     {evt.posterUrl ? (
-                      <img src={evt.posterUrl} alt={evt.title} className="ticket-image" />
+                      <Image
+                        src={evt.posterUrl}
+                        alt={evt.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 360px"
+                        className="ticket-image"
+                      />
                     ) : (
                       <div className="poster-fallback">
                         <span className="label">POETAS RENACIDXS</span>

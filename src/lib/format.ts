@@ -86,9 +86,9 @@ export interface PublicCapacityDisplay {
 }
 
 /**
- * Escala el marcador público de aforo para eventos de 40 cupos:
- * al público se muestra aforo máximo 40 arrancando con 30 disponibles (10/40 ocupados)
- * y baja proporcionalmente hasta 0 disponibles cuando se llenan los 40 cupos reales.
+ * Ajusta el marcador público de aforo para eventos de 40 cupos:
+ * parte de 10 cupos ya cubiertos (muestra 30 disponibles de 40) y descuenta
+ * 1 a 1 por cada boleta real comprada (si una compra es de 2 boletas, descuenta 2).
  * El inventario real (0..40) se conserva intacto en /admin y /puerta.
  */
 export function getPublicCapacityDisplay(
@@ -101,7 +101,7 @@ export function getPublicCapacityDisplay(
 
   if (safeCap === 40) {
     const publicCap = 40;
-    const baseOcc = 10; // Arranca mostrando 30 disponibles de 40
+    const baseOcc = 10; // 10 boletas cubiertas -> arranca mostrando 30 disponibles de 40
     if (realAvailable <= 0) {
       return {
         capacity: publicCap,
@@ -111,8 +111,7 @@ export function getPublicCapacityDisplay(
         isSoldOut: true,
       };
     }
-    const ratio = Math.min(1, safeOcc / safeCap);
-    const occupied = Math.min(publicCap - 1, baseOcc + Math.floor(ratio * (publicCap - baseOcc)));
+    const occupied = Math.min(publicCap - 1, baseOcc + safeOcc);
     const available = publicCap - occupied;
     return {
       capacity: publicCap,

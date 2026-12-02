@@ -680,8 +680,11 @@ export async function deleteEvent(id: string): Promise<void> {
 }
 
 async function generateNextOrderCode(tx: DbDriver): Promise<string> {
-  const row = await tx.get<{ cnt: number }>('SELECT COUNT(*) as cnt FROM orders');
-  let num = Number(row?.cnt || 0) + 1;
+  const row = await tx.get<{ total: number }>(
+    "SELECT COALESCE(SUM(quantity), 0) as total FROM orders WHERE status != 'CANCELLED' AND counts_toward_capacity = 1"
+  );
+  // Arranca desde la 11 (10 boletas base cubiertas + boletas acumuladas + 1)
+  let num = 10 + Number(row?.total || 0) + 1;
   while (true) {
     const candidate = `PR-${String(num).padStart(3, '0')}`;
     const clash = await tx.get<{ id: string }>(

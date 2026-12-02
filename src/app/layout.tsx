@@ -6,6 +6,13 @@ export const metadata: Metadata = {
   title: 'KUMBIA BOHEMIA VOL. 3 · POETAS RENACIDXS',
   description:
     'Fiesta de cumbia + velada de poesía · 5 de diciembre, Clorofila Taller (Bello, Antioquia). Preventa 10K sin comisiones.',
+  icons: {
+    icon: [
+      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon.png', type: 'image/png', sizes: '64x64' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

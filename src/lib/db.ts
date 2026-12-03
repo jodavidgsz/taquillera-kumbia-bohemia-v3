@@ -7,6 +7,8 @@ import type {
   EventStats,
   EventStatus,
   EventWithStats,
+  OrderActivityItem,
+  OrderActivityType,
   OrderItem,
   OrderStatus,
   OrderType,
@@ -84,6 +86,15 @@ const SCHEMA_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_orders_event_status ON orders(event_id, status)`,
   `CREATE INDEX IF NOT EXISTS idx_orders_qr_token ON orders(qr_token)`,
+  `CREATE TABLE IF NOT EXISTS order_events (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    label TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_order_events_order_id ON order_events(order_id)`,
 ];
 
 let cachedDriver: DbDriver | null = null;
@@ -412,6 +423,79 @@ function mapOrderRow(row: Record<string, unknown>): OrderItem {
   };
 }
 
+function mapOrderActivityRow(row: Record<string, unknown>): OrderActivityItem {
+  return {
+    id: String(row.id),
+    orderId: String(row.order_id),
+    eventType: String(row.event_type) as OrderActivityType,
+    label: String(row.label),
+    detail: String(row.detail || ''),
+    createdAt: String(row.created_at),
+  };
+}
+
+async function recordOrderActivityTx(
+  db: DbDriver,
+  orderId: string,
+  eventType: OrderActivityType,
+  label: string,
+  detail = '',
+  createdAt = new Date().toISOString()
+): Promise<void> {
+  const id = `evt-${crypto.randomUUID().slice(0, 12)}`;
+  await db.run(
+    `INSERT INTO order_events (id, order_id, event_type, label, detail, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [id, orderId, eventType, label, detail.slice(0, 240), createdAt]
+  );
+}
+
+async function attachActivityToOrders(db: DbDriver, orders: OrderItem[]): Promise<OrderItem[]> {
+  if (orders.length === 0) return orders;
+  const placeholders = orders.map(() => '?').join(', ');
+  const rows = await db.all<Record<string, unknown>>(
+    `SELECT * FROM order_events WHERE order_id IN (${placeholders}) ORDER BY created_at ASC`,
+    orders.map((o) => o.id)
+  );
+  const byOrder = new Map<string, OrderActivityItem[]>();
+  for (const r of rows) {
+    const item = mapOrderActivityRow(r);
+    const list = byOrder.get(item.orderId) || [];
+    list.push(item);
+    byOrder.set(item.orderId, list);
+  }
+  return orders.map((o) => ({
+    ...o,
+    activity: byOrder.get(o.id) || [],
+  }));
+}
+
+const CLIENT_ACTIVITY_LABELS: Partial<Record<OrderActivityType, string>> = {
+  COPIED_AMOUNT: 'Copió el valor a transferir',
+  COPIED_ACCOUNT: 'Copió los datos de la cuenta',
+  OPENED_WHATSAPP: 'Tocó "Enviar comprobante por WhatsApp"',
+  VIEWED_TICKET: 'Abrió el enlace de su boleta',
+};
+
+export async function recordClientOrderActivityByToken(
+  token: string,
+  eventType: OrderActivityType,
+  detail = ''
+): Promise<boolean> {
+  const label = CLIENT_ACTIVITY_LABELS[eventType];
+  if (!label) {
+    throw new DomainError('Tipo de actividad inválido.', 400);
+  }
+  const db = await getDb();
+  const orderRow = await db.get<{ id: string }>(
+    'SELECT id FROM orders WHERE qr_token = ?',
+    [token]
+  );
+  if (!orderRow) return false;
+  await recordOrderActivityTx(db, String(orderRow.id), eventType, label, detail);
+  return true;
+}
+
 export async function getOrgSettings(): Promise<OrgSettings> {
   const db = await getDb();
   const row = await db.get<Record<string, unknown>>(
@@ -524,6 +608,16 @@ function hydrateEvent(
       event.paymentQrOverride !== null && event.paymentQrOverride !== ''
         ? event.paymentQrOverride
         : settings.defaultPaymentQrUrl,
+  };
+}
+
+export function toPublicEventView(event: EventWithStats) {
+  return {
+    ...event,
+    stats: {
+      occupiedSpots: event.stats.occupiedSpots,
+      availableSpots: event.stats.availableSpots,
+    },
   };
 }
 
@@ -713,6 +807,7 @@ export interface CreateOnlineOrderInput {
   buyerWhatsapp: string;
   buyerEmail?: string;
   answers?: Record<string, string>;
+  deviceInfo?: string;
 }
 
 export async function createOrderAtomic(
@@ -836,13 +931,26 @@ export async function createOrderAtomic(
       ]
     );
 
+    const deviceNote = input.deviceInfo?.trim() ? ` · ${input.deviceInfo.trim()}` : '';
+    await recordOrderActivityTx(
+      tx,
+      id,
+      'CREATED',
+      isAutoApproved
+        ? 'Reserva creada y aprobada automáticamente'
+        : 'Reserva creada en línea (pendiente de pago)',
+      `${tier.name} × ${quantity}${deviceNote}`,
+      now
+    );
+
     const inserted = await tx.get<Record<string, unknown>>(
       'SELECT * FROM orders WHERE id = ?',
       [id]
     );
     const stats = await computeEventStats(tx, event);
+    const [orderWithActivity] = await attachActivityToOrders(tx, [mapOrderRow(inserted!)]);
     return {
-      order: mapOrderRow(inserted!),
+      order: orderWithActivity,
       event: hydrateEvent(event, stats, settings),
     };
   });
@@ -867,38 +975,87 @@ export async function listOrders(eventId?: string, status?: OrderStatus): Promis
     `SELECT * FROM orders ${where} ORDER BY created_at DESC`,
     params
   );
-  return rows.map(mapOrderRow);
+  return attachActivityToOrders(db, rows.map(mapOrderRow));
 }
 
 export async function updateOrderStatus(
   orderId: string,
-  action: 'APPROVE' | 'CANCEL'
+  action: 'APPROVE' | 'CANCEL',
+  reason?: string,
+  actorLabel = 'Admin'
 ): Promise<OrderItem> {
   const db = await getDb();
-  const existingRow = await db.get<Record<string, unknown>>(
-    'SELECT * FROM orders WHERE id = ?',
-    [orderId]
-  );
-  if (!existingRow) throw new DomainError('Orden no encontrada.', 404);
   const now = new Date().toISOString();
 
-  if (action === 'APPROVE') {
-    await db.run(
-      `UPDATE orders SET status = 'APPROVED', approved_at = ?, cancelled_at = NULL WHERE id = ?`,
-      [now, orderId]
-    );
-  } else {
-    await db.run(
-      `UPDATE orders SET status = 'CANCELLED', cancelled_at = ? WHERE id = ?`,
-      [now, orderId]
-    );
-  }
+  return db.transaction(async (tx) => {
+    const lockSql =
+      tx.kind === 'pg'
+        ? 'SELECT * FROM orders WHERE id = ? FOR UPDATE'
+        : 'SELECT * FROM orders WHERE id = ?';
+    const existingRow = await tx.get<Record<string, unknown>>(lockSql, [orderId]);
+    if (!existingRow) throw new DomainError('Orden no encontrada.', 404);
+    const existing = mapOrderRow(existingRow);
 
-  const updated = await db.get<Record<string, unknown>>(
-    'SELECT * FROM orders WHERE id = ?',
-    [orderId]
-  );
-  return mapOrderRow(updated!);
+    if (action === 'APPROVE') {
+      if (existing.status === 'CANCELLED' && existing.countsTowardCapacity) {
+        const evtLockSql =
+          tx.kind === 'pg'
+            ? 'SELECT capacity FROM events WHERE id = ? FOR UPDATE'
+            : 'SELECT capacity FROM events WHERE id = ?';
+        const evtRow = await tx.get<{ capacity: number }>(evtLockSql, [existing.eventId]);
+        if (!evtRow) throw new DomainError('Evento no encontrado.', 404);
+
+        const capRow = await tx.get<{ occupied: number }>(
+          `SELECT COALESCE(SUM(quantity), 0) as occupied
+           FROM orders
+           WHERE event_id = ? AND status IN ('PENDING', 'APPROVED') AND counts_toward_capacity = 1`,
+          [existing.eventId]
+        );
+        const available = Math.max(0, Number(evtRow.capacity) - Number(capRow?.occupied || 0));
+        if (existing.quantity > available) {
+          throw new DomainError(
+            available === 0
+              ? 'No se puede re-aprobar: el aforo ya está agotado.'
+              : `No se puede re-aprobar: solo quedan ${available} cupo(s) disponibles.`,
+            409
+          );
+        }
+      }
+      await tx.run(
+        `UPDATE orders SET status = 'APPROVED', approved_at = ?, cancelled_at = NULL WHERE id = ?`,
+        [now, orderId]
+      );
+      await recordOrderActivityTx(
+        tx,
+        orderId,
+        'APPROVED',
+        'Pago aprobado',
+        `Por ${actorLabel}`,
+        now
+      );
+    } else {
+      const cleanReason = (reason || '').trim();
+      await tx.run(
+        `UPDATE orders SET status = 'CANCELLED', cancelled_at = ? WHERE id = ?`,
+        [now, orderId]
+      );
+      await recordOrderActivityTx(
+        tx,
+        orderId,
+        'CANCELLED',
+        'Reserva cancelada',
+        `Por ${actorLabel}${cleanReason ? ` · Motivo: ${cleanReason}` : ''}`,
+        now
+      );
+    }
+
+    const updated = await tx.get<Record<string, unknown>>(
+      'SELECT * FROM orders WHERE id = ?',
+      [orderId]
+    );
+    const [orderWithActivity] = await attachActivityToOrders(tx, [mapOrderRow(updated!)]);
+    return orderWithActivity;
+  });
 }
 
 export async function createCourtesyOrder(input: {
@@ -970,11 +1127,21 @@ export async function createCourtesyOrder(input: {
       ]
     );
 
+    await recordOrderActivityTx(
+      tx,
+      id,
+      'CREATED',
+      'Cortesía emitida por administración',
+      `${quantity} cupo(s)`,
+      now
+    );
+
     const inserted = await tx.get<Record<string, unknown>>(
       'SELECT * FROM orders WHERE id = ?',
       [id]
     );
-    return mapOrderRow(inserted!);
+    const [orderWithActivity] = await attachActivityToOrders(tx, [mapOrderRow(inserted!)]);
+    return orderWithActivity;
   });
 }
 
@@ -1050,11 +1217,21 @@ export async function createDoorSaleOrder(input: {
       ]
     );
 
+    await recordOrderActivityTx(
+      tx,
+      id,
+      'CREATED',
+      'Venta en taquilla registrada e ingresada',
+      `${quantity} cupo(s) · ${input.paymentMethod === 'DOOR_CASH' ? 'Efectivo' : 'Transferencia'}`,
+      now
+    );
+
     const inserted = await tx.get<Record<string, unknown>>(
       'SELECT * FROM orders WHERE id = ?',
       [id]
     );
-    return mapOrderRow(inserted!);
+    const [orderWithActivity] = await attachActivityToOrders(tx, [mapOrderRow(inserted!)]);
+    return orderWithActivity;
   });
 }
 
@@ -1090,10 +1267,16 @@ export async function lookupOrderForDoor(
      WHERE event_id = ? AND (qr_token = ? OR UPPER(code) = ?)`,
     [eventId, tokenFromUrl, normalizedCode]
   );
-  return row ? mapOrderRow(row) : null;
+  if (!row) return null;
+  const [orderWithActivity] = await attachActivityToOrders(db, [mapOrderRow(row)]);
+  return orderWithActivity;
 }
 
-export async function applyCheckinDelta(orderId: string, delta: number): Promise<OrderItem> {
+export async function applyCheckinDelta(
+  orderId: string,
+  delta: number,
+  actorLabel = 'Puerta'
+): Promise<OrderItem> {
   const db = await getDb();
   const step = Math.trunc(Number(delta));
   if (!Number.isFinite(step) || step === 0) {
@@ -1130,16 +1313,29 @@ export async function applyCheckinDelta(orderId: string, delta: number): Promise
     }
 
     await tx.run('UPDATE orders SET checked_in_count = ? WHERE id = ?', [nextCount, orderId]);
+    await recordOrderActivityTx(
+      tx,
+      orderId,
+      step > 0 ? 'CHECKIN' : 'CHECKOUT',
+      step > 0
+        ? `Ingreso en puerta (+${step})`
+        : `Reversión de ingreso en puerta (${step})`,
+      `Por ${actorLabel} · Ingresados: ${nextCount}/${order.quantity}`
+    );
     const updated = await tx.get<Record<string, unknown>>(
       'SELECT * FROM orders WHERE id = ?',
       [orderId]
     );
-    return mapOrderRow(updated!);
+    const [orderWithActivity] = await attachActivityToOrders(tx, [mapOrderRow(updated!)]);
+    return orderWithActivity;
   });
 }
 
 function escapeCsvCell(value: unknown): string {
-  const str = String(value ?? '');
+  let str = String(value ?? '');
+  if (/^[\s]*[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

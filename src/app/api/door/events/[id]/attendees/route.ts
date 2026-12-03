@@ -23,6 +23,7 @@ export async function GET(
       venueName: event.venueName,
       capacity: event.capacity,
       tiers: event.tiers,
+      questions: event.questions,
       stats: {
         occupiedSpots: event.stats.occupiedSpots,
         availableSpots: event.stats.availableSpots,

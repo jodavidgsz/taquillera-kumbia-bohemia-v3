@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireDoorOrAdmin } from '@/lib/auth';
+import { getCurrentRole, requireDoorOrAdmin } from '@/lib/auth';
 import { applyCheckinDelta, DomainError } from '@/lib/db';
 
 export async function POST(req: Request) {
@@ -7,11 +7,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 });
   }
   try {
+    const role = await getCurrentRole();
+    const actorLabel = role === 'ADMIN' ? 'Admin' : 'Puerta';
     const body = (await req.json()) as { orderId?: string; delta?: number };
     if (!body.orderId || !body.delta) {
       return NextResponse.json({ error: 'Parámetros inválidos.' }, { status: 400 });
     }
-    const order = await applyCheckinDelta(body.orderId, body.delta);
+    const order = await applyCheckinDelta(body.orderId, body.delta, actorLabel);
     return NextResponse.json({ order });
   } catch (err) {
     if (err instanceof DomainError) {

@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EventWithStats, OrderItem } from '@/lib/types';
+import type { CustomQuestion, EventWithStats, OrderItem } from '@/lib/types';
 import { formatCop } from '@/lib/format';
 import { playErrorBuzz, playSuccessChime } from '@/lib/audio';
+import OrderDetailModal from '@/components/OrderDetailModal';
 
 interface Props {
   initialAuthorized: boolean;
@@ -16,6 +17,7 @@ interface DoorEventSummary {
   venueName: string;
   capacity: number;
   tiers: EventWithStats['tiers'];
+  questions?: CustomQuestion[];
   stats: {
     occupiedSpots: number;
     availableSpots: number;
@@ -40,6 +42,7 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
   const [search, setSearch] = useState('');
 
   const [scannedOrder, setScannedOrder] = useState<OrderItem | null>(null);
+  const [detailOrder, setDetailOrder] = useState<OrderItem | null>(null);
   const [scanError, setScanError] = useState('');
   const [scanFeedback, setScanFeedback] = useState('');
 
@@ -446,6 +449,16 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
                   </button>
                 </div>
               )}
+
+              <div style={{ marginTop: '0.85rem' }}>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => setDetailOrder(scannedOrder)}
+                >
+                  [ VER FICHA COMPLETA ]
+                </button>
+              </div>
             </div>
           )}
 
@@ -507,7 +520,12 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
             {filteredAttendees.map((o) => {
               const rem = Math.max(0, o.quantity - o.checkedInCount);
               return (
-                <div key={o.id} className="order-card">
+                <div
+                  key={o.id}
+                  className="order-card"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setDetailOrder(o)}
+                >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <div>
                       <strong>{o.buyerName}</strong>{' '}
@@ -534,7 +552,17 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
                   </div>
 
                   {o.status === 'APPROVED' && (
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <div
+                      style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        className="btn btn--sm"
+                        onClick={() => setDetailOrder(o)}
+                      >
+                        [ VER FICHA ]
+                      </button>
                       {rem > 0 && (
                         <>
                           <button
@@ -634,6 +662,18 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
           </div>
         </div>
       )}
+
+      <OrderDetailModal
+        order={
+          detailOrder
+            ? orders.find((o) => o.id === detailOrder.id) || detailOrder
+            : null
+        }
+        questions={doorEvent?.questions || []}
+        mode="DOOR"
+        onClose={() => setDetailOrder(null)}
+        onCheckin={handleCheckin}
+      />
     </div>
   );
 }

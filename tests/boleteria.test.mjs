@@ -65,6 +65,8 @@ test('End-to-end ticketing flow: capacity, WhatsApp pending/approve, partial gro
   assert.equal(evt.slug, '5-diciembre');
   assert.equal(evt.capacity, 40);
   assert.equal(evt.stats.availableSpots, 40);
+  assert.equal(evt.stats.totalRevenueCop, undefined);
+  assert.equal(evt.stats.onlineRevenueCop, undefined);
 
   // 2. Reserve 4 group tickets -> PENDING, spots drop 40 -> 36
   const order1Res = await fetch(`${BASE_URL}/api/orders`, {
@@ -72,7 +74,7 @@ test('End-to-end ticketing flow: capacity, WhatsApp pending/approve, partial gro
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       eventId: evt.id,
-      tierId: 'tier-general',
+      tierId: 'tier-preventa',
       quantity: 4,
       buyerName: 'María Gómez',
       buyerWhatsapp: '3001234567',
@@ -82,7 +84,7 @@ test('End-to-end ticketing flow: capacity, WhatsApp pending/approve, partial gro
   assert.equal(order1Res.status, 201);
   const order1Data = await order1Res.json();
   assert.equal(order1Data.order.status, 'PENDING');
-  assert.equal(order1Data.order.totalCop, 80000);
+  assert.equal(order1Data.order.totalCop, 40000);
   assert.equal(order1Data.event.stats.availableSpots, 36);
 
   // 3. Door PIN cannot access admin endpoints
@@ -217,9 +219,16 @@ test('End-to-end ticketing flow: capacity, WhatsApp pending/approve, partial gro
   });
   assert.equal(doorSaleRes.status, 201);
 
-  const evtFinal = await (await fetch(`${BASE_URL}/api/events/${evt.id}`)).json();
+  const evtPublicFinal = await (await fetch(`${BASE_URL}/api/events/${evt.id}`)).json();
+  assert.equal(evtPublicFinal.stats.totalRevenueCop, undefined);
+
+  const evtFinal = await (
+    await fetch(`${BASE_URL}/api/events/${evt.id}`, {
+      headers: { Cookie: adminCookie },
+    })
+  ).json();
   assert.equal(evtFinal.stats.availableSpots, 34); // 40 - 4 (María) - 2 (Taquilla); courtesy excluded
-  assert.equal(evtFinal.stats.onlineRevenueCop, 80000);
+  assert.equal(evtFinal.stats.onlineRevenueCop, 40000);
   assert.equal(evtFinal.stats.doorRevenueCop, 40000);
 
   // 9. Create a FREE event and verify auto-approval + atomic capacity limit
@@ -283,4 +292,102 @@ test('End-to-end ticketing flow: capacity, WhatsApp pending/approve, partial gro
   const csvText = await csvRes.text();
   assert.match(csvText, /María Gómez/);
   assert.match(csvText, /¿Quieres leer en el micrófono abierto\?/);
+});
+
+test('Security hardening: CSV injection, re-approve capacity check, and login rate limiting', async () => {
+  const adminLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.50' },
+    body: JSON.stringify({ mode: 'ADMIN', secret: 'test-admin-secret' }),
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminCookie = extractCookie(adminLogin);
+
+  // Create a 1-spot event to test CSV formula neutralization & re-approve capacity check
+  const evtRes = await fetch(`${BASE_URL}/api/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      title: 'Evento Seguridad',
+      slug: 'evento-seguridad',
+      dateIso: '2026-12-12T19:00:00-05:00',
+      venueName: 'Sala',
+      capacity: 1,
+      tiers: [
+        {
+          id: 'sec-1',
+          name: 'GENERAL',
+          pricingMode: 'FIXED',
+          priceCop: 10000,
+          maxPerOrder: 1,
+          active: true,
+        },
+      ],
+      questions: [],
+    }),
+  });
+  assert.equal(evtRes.status, 201);
+  const secEvt = await evtRes.json();
+
+  // Order A with CSV formula payload in buyerName
+  const orderARes = await fetch(`${BASE_URL}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.51' },
+    body: JSON.stringify({
+      eventId: secEvt.id,
+      tierId: 'sec-1',
+      quantity: 1,
+      buyerName: '=SUM(1,1)',
+      buyerWhatsapp: '3015550001',
+    }),
+  });
+  assert.equal(orderARes.status, 201);
+  const orderA = (await orderARes.json()).order;
+
+  // Cancel Order A, then fill the 1 spot with Order B
+  const cancelARes = await fetch(`${BASE_URL}/api/orders/${orderA.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'CANCEL' }),
+  });
+  assert.equal(cancelARes.status, 200);
+
+  const orderBRes = await fetch(`${BASE_URL}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.52' },
+    body: JSON.stringify({
+      eventId: secEvt.id,
+      tierId: 'sec-1',
+      quantity: 1,
+      buyerName: 'Comprador Real',
+      buyerWhatsapp: '3015550002',
+    }),
+  });
+  assert.equal(orderBRes.status, 201);
+
+  // Re-approving Order A must fail with 409 because capacity is full
+  const reapproveRes = await fetch(`${BASE_URL}/api/orders/${orderA.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'APPROVE' }),
+  });
+  assert.equal(reapproveRes.status, 409);
+
+  // CSV export must neutralize '=SUM(1,1)' with leading apostrophe
+  const csvRes = await fetch(`${BASE_URL}/api/events/${secEvt.id}/export`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(csvRes.status, 200);
+  const csvText = await csvRes.text();
+  assert.match(csvText, /'=SUM\(1,1\)/);
+
+  // Login brute-force protection: 5 failed attempts -> 6th returns 429
+  for (let i = 0; i < 6; i++) {
+    const failRes = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.99' },
+      body: JSON.stringify({ mode: 'DOOR', secret: '0000' }),
+    });
+    assert.equal(failRes.status, i < 5 ? 401 : 429);
+  }
 });

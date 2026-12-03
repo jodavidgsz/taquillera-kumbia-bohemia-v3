@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, requireDoorOrAdmin } from '@/lib/auth';
-import { listEvents, upsertEvent, type UpsertEventInput } from '@/lib/db';
+import { listEvents, toPublicEventView, upsertEvent, type UpsertEventInput } from '@/lib/db';
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const allRequested = url.searchParams.get('all') === '1';
-  const includeAll = allRequested && (await requireDoorOrAdmin());
+  const isStaff = await requireDoorOrAdmin();
+  const includeAll = allRequested && isStaff;
   const events = await listEvents(includeAll);
-  return NextResponse.json(events);
+  return NextResponse.json(isStaff ? events : events.map(toPublicEventView));
 }
 
 export async function POST(req: Request) {

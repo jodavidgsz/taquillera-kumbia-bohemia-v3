@@ -10,6 +10,7 @@ import {
   getPublicCapacityDisplay,
 } from '@/lib/format';
 import { playSuccessChime } from '@/lib/audio';
+import { trackOrderActivity } from '@/lib/activityClient';
 import KumbiaShowcase from '@/components/KumbiaShowcase';
 
 interface Props {
@@ -55,11 +56,18 @@ export default function EventCheckoutClient({ initialEvent }: Props) {
     event.slug === '5-diciembre' ||
     event.title.toLowerCase().includes('kumbia bohemia');
 
-  async function copyText(key: string, text: string) {
+  async function copyText(key: string, text: string, activityDetail?: string) {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 1600);
+      if (createdOrder) {
+        trackOrderActivity(
+          createdOrder.qrToken,
+          key === 'total' ? 'COPIED_AMOUNT' : 'COPIED_ACCOUNT',
+          activityDetail || ''
+        );
+      }
     } catch {
       // fallback ignored
     }
@@ -208,7 +216,7 @@ export default function EventCheckoutClient({ initialEvent }: Props) {
                   <button
                     type="button"
                     className="btn btn--sm"
-                    onClick={() => copyText(`acc-${i}`, acc.value)}
+                    onClick={() => copyText(`acc-${i}`, acc.value, acc.label)}
                   >
                     {copiedKey === `acc-${i}` ? '[ ✓ COPIADO ]' : '[ COPIAR ]'}
                   </button>
@@ -223,6 +231,7 @@ export default function EventCheckoutClient({ initialEvent }: Props) {
                 rel="noreferrer"
                 className="btn btn--red btn--full"
                 style={{ padding: '1rem' }}
+                onClick={() => trackOrderActivity(createdOrder.qrToken, 'OPENED_WHATSAPP')}
               >
                 [ ENVIAR COMPROBANTE POR WHATSAPP ]
               </a>

@@ -78,6 +78,26 @@ export interface EventWithStats extends EventItem {
   effectivePaymentQrUrl: string;
 }
 
+export type OrderActivityType =
+  | 'CREATED'
+  | 'COPIED_AMOUNT'
+  | 'COPIED_ACCOUNT'
+  | 'OPENED_WHATSAPP'
+  | 'VIEWED_TICKET'
+  | 'APPROVED'
+  | 'CANCELLED'
+  | 'CHECKIN'
+  | 'CHECKOUT';
+
+export interface OrderActivityItem {
+  id: string;
+  orderId: string;
+  eventType: OrderActivityType;
+  label: string;
+  detail: string;
+  createdAt: string;
+}
+
 export interface OrderItem {
   id: string;
   code: string;
@@ -99,6 +119,7 @@ export interface OrderItem {
   createdAt: string;
   approvedAt: string | null;
   cancelledAt: string | null;
+  activity?: OrderActivityItem[];
 }
 
 export interface TicketPublicView {

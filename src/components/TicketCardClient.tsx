@@ -9,6 +9,7 @@ import {
   formatEventDate,
 } from '@/lib/format';
 import { downloadBrutalistTicketPng } from '@/lib/ticketCanvas';
+import { trackOrderActivity } from '@/lib/activityClient';
 
 interface Props {
   initialData: TicketPublicView;
@@ -20,6 +21,10 @@ export default function TicketCardClient({ initialData }: Props) {
   const [downloading, setDownloading] = useState(false);
 
   const { order, event } = data;
+
+  useEffect(() => {
+    trackOrderActivity(order.qrToken, 'VIEWED_TICKET', order.status);
+  }, [order.qrToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (order.status !== 'APPROVED') return;
@@ -162,6 +167,7 @@ export default function TicketCardClient({ initialData }: Props) {
               target="_blank"
               rel="noreferrer"
               className="btn btn--red btn--full"
+              onClick={() => trackOrderActivity(order.qrToken, 'OPENED_WHATSAPP')}
             >
               [ ENVIAR COMPROBANTE POR WHATSAPP ]
             </a>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth';
-import { deleteEvent, getEventById, upsertEvent, type UpsertEventInput } from '@/lib/db';
+import { requireAdmin, requireDoorOrAdmin } from '@/lib/auth';
+import { deleteEvent, getEventById, toPublicEventView, upsertEvent, type UpsertEventInput } from '@/lib/db';
 
 export async function GET(
   _req: Request,
@@ -11,7 +11,11 @@ export async function GET(
   if (!event) {
     return NextResponse.json({ error: 'Evento no encontrado.' }, { status: 404 });
   }
-  return NextResponse.json(event);
+  const isStaff = await requireDoorOrAdmin();
+  if (!isStaff && event.status !== 'PUBLISHED' && event.status !== 'PAUSED') {
+    return NextResponse.json({ error: 'Evento no encontrado.' }, { status: 404 });
+  }
+  return NextResponse.json(isStaff ? event : toPublicEventView(event));
 }
 
 export async function PATCH(

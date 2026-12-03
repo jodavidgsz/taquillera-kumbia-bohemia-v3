@@ -24,6 +24,25 @@ export function formatEventDate(iso: string): string {
   }
 }
 
+export function formatExactDateTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat('es-CO', {
+      timeZone: 'America/Bogota',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(d);
+  } catch {
+    return iso;
+  }
+}
+
 export function normalizeColombianPhone(raw: string): string {
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 12 && digits.startsWith('57')) {
@@ -36,6 +55,34 @@ export function toWhatsappNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '');
   if (digits.length === 10) return `57${digits}`;
   return digits;
+}
+
+export function summarizeUserAgent(ua: string | null): string {
+  if (!ua) return '';
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const os = /iPhone|iPad|iPod/i.test(ua)
+    ? 'iOS'
+    : /Android/i.test(ua)
+    ? 'Android'
+    : /Windows/i.test(ua)
+    ? 'Windows'
+    : /Mac OS X|Macintosh/i.test(ua)
+    ? 'Mac'
+    : /Linux/i.test(ua)
+    ? 'Linux'
+    : '';
+  const browser = /Edg\//i.test(ua)
+    ? 'Edge'
+    : /Chrome\//i.test(ua) && !/Edg\//i.test(ua)
+    ? 'Chrome'
+    : /Firefox\//i.test(ua)
+    ? 'Firefox'
+    : /Safari\//i.test(ua) && !/Chrome\//i.test(ua)
+    ? 'Safari'
+    : '';
+  const kind = isMobile ? 'Móvil' : 'Computador';
+  const parts = [os, browser].filter(Boolean).join(' · ');
+  return parts ? `${kind} (${parts})` : kind;
 }
 
 export function formatPendingAge(createdAtIso: string): { label: string; isStale: boolean } {

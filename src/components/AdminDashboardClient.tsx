@@ -16,9 +16,12 @@ import {
   buildOrgToBuyerTicketWhatsappUrl,
   formatCop,
   formatEventDate,
+  formatExactDateTime,
   formatPendingAge,
+  toWhatsappNumber,
 } from '@/lib/format';
 import { playSuccessChime } from '@/lib/audio';
+import OrderDetailModal from '@/components/OrderDetailModal';
 
 interface Props {
   initialAuthorized: boolean;
@@ -77,6 +80,9 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
   const [toast, setToast] = useState('');
 
   // Modals
+  const [detailOrder, setDetailOrder] = useState<OrderItem | null>(null);
+  const [cancellingOrder, setCancellingOrder] = useState<OrderItem | null>(null);
+  const [cancelReason, setCancelReason] = useState('No envió comprobante');
   const [editingEvent, setEditingEvent] = useState<EventWithStats | 'NEW' | null>(null);
   const [showCourtesy, setShowCourtesy] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -183,14 +189,20 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
     setAuthorized(false);
   }
 
-  async function handleOrderAction(order: OrderItem, action: 'APPROVE' | 'CANCEL') {
-    if (action === 'CANCEL' && !window.confirm(`¿Cancelar la reserva #${order.code} de ${order.buyerName} y liberar ${order.quantity} cupo(s)?`)) {
+  async function handleOrderAction(
+    order: OrderItem,
+    action: 'APPROVE' | 'CANCEL',
+    reason?: string
+  ) {
+    if (action === 'CANCEL' && reason === undefined) {
+      setCancelReason('No envió comprobante');
+      setCancellingOrder(order);
       return;
     }
     const res = await fetch(`/api/orders/${order.id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, reason }),
     });
     if (res.ok) {
       const updated = (await res.json()) as OrderItem;
@@ -198,6 +210,7 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
         playSuccessChime();
         setApprovedBanner(updated);
       } else {
+        setCancellingOrder(null);
         showToast(`Reserva #${order.code} cancelada. Cupos liberados.`);
       }
       await loadAll();
@@ -610,10 +623,13 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
                 const age = formatPendingAge(o.createdAt);
                 const isStale = o.status === 'PENDING' && age.isStale;
                 const answerEntries = Object.entries(o.answers || {}).filter(([, v]) => v);
+                const openedWa = o.activity?.some((a) => a.eventType === 'OPENED_WHATSAPP');
                 return (
                   <div
                     key={o.id}
                     className={`order-card ${isStale ? 'order-card--stale' : ''}`}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => setDetailOrder(o)}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -649,7 +665,12 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
                         <div className="label" style={{ marginTop: '0.2rem' }}>
                           {o.tierName} × {o.quantity} CUPO(S)
                           {o.buyerWhatsapp ? ` · WA: ${o.buyerWhatsapp}` : ''}
+                          {o.buyerEmail ? ` · ${o.buyerEmail}` : ''}
                           {o.status === 'APPROVED' ? ` · INGRESADOS: ${o.checkedInCount}/${o.quantity}` : ''}
+                        </div>
+                        <div className="label" style={{ marginTop: '0.15rem', opacity: 0.72 }}>
+                          RESERVA: {formatExactDateTime(o.createdAt)}
+                          {openedWa ? ' · ABRIÓ WHATSAPP' : ''}
                         </div>
                       </div>
                     </div>
@@ -674,7 +695,17 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.35rem' }}>
+                    <div
+                      style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.35rem' }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        className="btn btn--sm"
+                        onClick={() => setDetailOrder(o)}
+                      >
+                        [ VER FICHA ]
+                      </button>
                       {o.status === 'PENDING' && (
                         <>
                           <button
@@ -1289,6 +1320,100 @@ export default function AdminDashboardClient({ initialAuthorized }: Props) {
             </form>
           </div>
         </div>
+      )}
+
+      {cancellingOrder && (
+        <div className="modal-backdrop" onClick={() => setCancellingOrder(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div className="modal-header">
+              <div>
+                <span className="label" style={{ color: 'var(--red)' }}>
+                  CONFIRMAR CANCELACIÓN
+                </span>
+                <h2 className="title-md" style={{ marginTop: '0.15rem' }}>
+                  #{cancellingOrder.code} · {cancellingOrder.buyerName}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setCancellingOrder(null)}
+                aria-label="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="prose-mono" style={{ fontSize: '0.82rem', marginBottom: '0.85rem' }}>
+              Se liberarán <strong>{cancellingOrder.quantity} cupo(s)</strong> en el aforo del evento.
+              Elige o escribe el motivo:
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '0.85rem' }}>
+              {[
+                'No envió comprobante',
+                'Duplicada / prueba',
+                'Solicitó cancelación',
+                'Error en datos',
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`btn btn--sm ${cancelReason === preset ? 'btn--solid' : ''}`}
+                  onClick={() => setCancelReason(preset)}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <form
+              className="brutalist-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleOrderAction(cancellingOrder, 'CANCEL', cancelReason);
+              }}
+            >
+              <div className="form-group">
+                <label>MOTIVO (OPCIONAL)</label>
+                <input
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Ej: No respondió por WhatsApp"
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button type="submit" className="btn btn--danger-outline" style={{ flex: 1 }}>
+                  [ ✕ CONFIRMAR CANCELACIÓN ]
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setCancellingOrder(null)}
+                >
+                  [ VOLVER ]
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {selectedEvent && (
+        <OrderDetailModal
+          order={
+            detailOrder
+              ? orders.find((o) => o.id === detailOrder.id) || detailOrder
+              : null
+          }
+          questions={selectedEvent.questions}
+          mode="ADMIN"
+          onClose={() => setDetailOrder(null)}
+          onApprove={(ord) => handleOrderAction(ord, 'APPROVE')}
+          onCancel={(ord) => handleOrderAction(ord, 'CANCEL')}
+          buildWhatsappUrl={(ord) =>
+            ord.status === 'APPROVED'
+              ? buildOrgToBuyerTicketWhatsappUrl(selectedEvent, ord, origin)
+              : `https://wa.me/${toWhatsappNumber(ord.buyerWhatsapp)}`
+          }
+        />
       )}
     </div>
   );

@@ -5,16 +5,45 @@ import type { AuthRole } from './types';
 const COOKIE_NAME = 'pr_boleteria_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
+const DEV_SESSION_SECRET = 'poetas-renacidxs-dev-secret-change-me';
+const DEV_ADMIN_PASSWORD = 'poetas-admin-2026';
+const DEV_DOOR_PIN = '2026';
+
+function isProdRuntime(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
 function getSessionSecret(): string {
-  return process.env.SESSION_SECRET || 'poetas-renacidxs-dev-secret-change-me';
+  const val = process.env.SESSION_SECRET?.trim();
+  if (isProdRuntime()) {
+    if (!val || val === DEV_SESSION_SECRET || val === 'poetas-renacidxs-cambia-este-secreto-en-produccion') {
+      throw new Error('SESSION_SECRET must be configured with a strong secret in production.');
+    }
+    return val;
+  }
+  return val || DEV_SESSION_SECRET;
 }
 
 export function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || 'poetas-admin-2026';
+  const val = process.env.ADMIN_PASSWORD?.trim();
+  if (isProdRuntime()) {
+    if (!val || val === DEV_ADMIN_PASSWORD) {
+      throw new Error('ADMIN_PASSWORD must be configured with a non-default password in production.');
+    }
+    return val;
+  }
+  return val || DEV_ADMIN_PASSWORD;
 }
 
 export function getDoorPin(): string {
-  return process.env.DOOR_PIN || '2026';
+  const val = process.env.DOOR_PIN?.trim();
+  if (isProdRuntime()) {
+    if (!val || val === DEV_DOOR_PIN) {
+      throw new Error('DOOR_PIN must be configured with a non-default PIN in production.');
+    }
+    return val;
+  }
+  return val || DEV_DOOR_PIN;
 }
 
 function timingSafeEqualStr(a: string, b: string): boolean {

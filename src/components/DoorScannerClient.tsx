@@ -64,8 +64,12 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
     }
     const list = (await res.json()) as EventWithStats[];
     setEvents(list);
+    const preferred =
+      list.find((e) => e.status === 'PUBLISHED') ||
+      list.find((e) => e.status === 'PAUSED') ||
+      list[0];
     setSelectedEventId((prev) =>
-      prev && list.some((e) => e.id === prev) ? prev : list[0]?.id || ''
+      prev && list.some((e) => e.id === prev) ? prev : preferred?.id || ''
     );
   }, []);
 
@@ -103,24 +107,30 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
       if (!selectedEventId || !query.trim()) return;
       setScanError('');
       setScanFeedback('');
-      const res = await fetch('/api/door/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: selectedEventId, query }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
+      try {
+        const res = await fetch('/api/door/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventId: selectedEventId, query }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setScannedOrder(null);
+          setScanError(data.error || 'QR no válido.');
+          playErrorBuzz();
+          return;
+        }
+        const order = data.order as OrderItem;
+        setScannedOrder(order);
+        if (order.status !== 'APPROVED' || order.checkedInCount >= order.quantity) {
+          playErrorBuzz();
+        } else {
+          playSuccessChime();
+        }
+      } catch {
         setScannedOrder(null);
-        setScanError(data.error || 'QR no válido.');
+        setScanError('Error de conexión al validar el QR. Intenta nuevamente.');
         playErrorBuzz();
-        return;
-      }
-      const order = data.order as OrderItem;
-      setScannedOrder(order);
-      if (order.status !== 'APPROVED' || order.checkedInCount >= order.quantity) {
-        playErrorBuzz();
-      } else {
-        playSuccessChime();
       }
     },
     [selectedEventId]
@@ -135,7 +145,12 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
       try {
         const mod = await import('html5-qrcode');
         if (cancelled) return;
-        const qr = new mod.Html5Qrcode('qr-reader-region');
+        const qr = new mod.Html5Qrcode('qr-reader-region', {
+          formatsToSupport: [mod.Html5QrcodeSupportedFormats.QR_CODE],
+          useBarCodeDetectorIfSupported: true,
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+          verbose: false,
+        });
         scannerRef.current = qr;
         await qr.start(
           { facingMode: 'environment' },
@@ -322,7 +337,7 @@ export default function DoorScannerClient({ initialAuthorized }: Props) {
             >
               {events.map((ev) => (
                 <option key={ev.id} value={ev.id}>
-                  {ev.title}
+                  {ev.title} [{ev.status}]
                 </option>
               ))}
             </select>

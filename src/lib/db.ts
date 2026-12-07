@@ -1248,28 +1248,72 @@ export async function getTicketPublicView(token: string): Promise<TicketPublicVi
   return { order, event };
 }
 
+export type DoorScanLookupResult =
+  | { kind: 'FOUND'; order: OrderItem }
+  | { kind: 'WRONG_EVENT'; eventId: string; eventTitle: string }
+  | { kind: 'NOT_FOUND' };
+
+function parseDoorScanQuery(rawQuery: string): { token: string; normalizedCode: string } | null {
+  const q = rawQuery.trim();
+  if (!q) return null;
+
+  let extracted = q.includes('/boleta/')
+    ? q.split('/boleta/').pop()?.split(/[?#]/)[0] || q
+    : q;
+  try {
+    extracted = decodeURIComponent(extracted);
+  } catch {
+    // keep raw extracted if malformed URI sequence
+  }
+  extracted = extracted.trim();
+  const normalizedCode = q.replace(/^#/, '').trim().toUpperCase();
+  return { token: extracted, normalizedCode };
+}
+
+export async function lookupOrderForDoorDetailed(
+  eventId: string,
+  rawQuery: string
+): Promise<DoorScanLookupResult> {
+  const parsed = parseDoorScanQuery(rawQuery);
+  if (!parsed) return { kind: 'NOT_FOUND' };
+
+  const db = await getDb();
+  const row = await db.get<Record<string, unknown>>(
+    `SELECT * FROM orders
+     WHERE event_id = ? AND (qr_token = ? OR UPPER(code) = ?)`,
+    [eventId, parsed.token, parsed.normalizedCode]
+  );
+  if (row) {
+    const [orderWithActivity] = await attachActivityToOrders(db, [mapOrderRow(row)]);
+    return { kind: 'FOUND', order: orderWithActivity };
+  }
+
+  // Check if the ticket exists in a different event so door staff gets an actionable hint
+  const other = await db.get<{ event_id: string; event_title: string | null }>(
+    `SELECT o.event_id, e.title AS event_title
+     FROM orders o
+     LEFT JOIN events e ON e.id = o.event_id
+     WHERE o.qr_token = ? OR UPPER(o.code) = ?
+     LIMIT 1`,
+    [parsed.token, parsed.normalizedCode]
+  );
+  if (other) {
+    return {
+      kind: 'WRONG_EVENT',
+      eventId: String(other.event_id),
+      eventTitle: other.event_title ? String(other.event_title) : 'Otro evento',
+    };
+  }
+
+  return { kind: 'NOT_FOUND' };
+}
+
 export async function lookupOrderForDoor(
   eventId: string,
   rawQuery: string
 ): Promise<OrderItem | null> {
-  const db = await getDb();
-  const q = rawQuery.trim();
-  if (!q) return null;
-
-  // Support scanning either full URL (/boleta/TOKEN), raw token, or short code (#PR-001 / PR-001)
-  const tokenFromUrl = q.includes('/boleta/')
-    ? q.split('/boleta/').pop()?.split(/[?#]/)[0] || q
-    : q;
-  const normalizedCode = q.replace(/^#/, '').toUpperCase();
-
-  const row = await db.get<Record<string, unknown>>(
-    `SELECT * FROM orders
-     WHERE event_id = ? AND (qr_token = ? OR UPPER(code) = ?)`,
-    [eventId, tokenFromUrl, normalizedCode]
-  );
-  if (!row) return null;
-  const [orderWithActivity] = await attachActivityToOrders(db, [mapOrderRow(row)]);
-  return orderWithActivity;
+  const res = await lookupOrderForDoorDetailed(eventId, rawQuery);
+  return res.kind === 'FOUND' ? res.order : null;
 }
 
 export async function applyCheckinDelta(

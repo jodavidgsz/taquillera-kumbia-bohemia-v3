@@ -391,3 +391,124 @@ test('Security hardening: CSV injection, re-approve capacity check, and login ra
     assert.equal(failRes.status, i < 5 ? 401 : 429);
   }
 });
+
+test('Order activity timeline, cancel reason, and door scan cross-event diagnostics', async () => {
+  const adminLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.88' },
+    body: JSON.stringify({ mode: 'ADMIN', secret: 'test-admin-secret' }),
+  });
+  const adminCookie = extractCookie(adminLogin);
+
+  const doorLogin = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.88' },
+    body: JSON.stringify({ mode: 'DOOR', secret: '9999' }),
+  });
+  const doorCookie = extractCookie(doorLogin);
+
+  const createEvRes = (slug, title) =>
+    fetch(`${BASE_URL}/api/events`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        slug,
+        title,
+        subtitle: '',
+        description: '',
+        dateIso: '2026-12-20T21:00:00-05:00',
+        venueName: 'Clorofila',
+        venueAddress: '',
+        posterUrl: '',
+        capacity: 10,
+        isFeatured: false,
+        status: 'PUBLISHED',
+        tiers: [
+          {
+            id: `${slug}-t1`,
+            name: 'General',
+            description: '',
+            pricingMode: 'FIXED',
+            priceCop: 15000,
+            maxPerOrder: 5,
+            active: true,
+          },
+        ],
+        questions: [],
+      }),
+    });
+
+  const evtARes = await createEvRes('diag-evt-a', 'Evento A');
+  assert.equal(evtARes.status, 201);
+  const evtA = await evtARes.json();
+
+  const evtBRes = await createEvRes('diag-evt-b', 'Evento B');
+  assert.equal(evtBRes.status, 201);
+  const evtB = await evtBRes.json();
+
+  const ordRes = await fetch(`${BASE_URL}/api/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-forwarded-for': '10.0.0.77',
+      'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/120.0.0.0 Mobile',
+    },
+    body: JSON.stringify({
+      eventId: evtA.id,
+      tierId: 'diag-evt-a-t1',
+      quantity: 1,
+      buyerName: 'Camila Prueba',
+      buyerWhatsapp: '3007778899',
+    }),
+  });
+  assert.equal(ordRes.status, 201);
+  const { order } = await ordRes.json();
+
+  // Client activity tracking
+  const act1 = await fetch(`${BASE_URL}/api/tickets/${order.qrToken}/activity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventType: 'COPIED_AMOUNT' }),
+  });
+  assert.equal(act1.status, 200);
+
+  const act2 = await fetch(`${BASE_URL}/api/tickets/${order.qrToken}/activity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventType: 'OPENED_WHATSAPP' }),
+  });
+  assert.equal(act2.status, 200);
+
+  // Cancel with reason
+  const cancelRes = await fetch(`${BASE_URL}/api/orders/${order.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'CANCEL', reason: 'No envió comprobante' }),
+  });
+  assert.equal(cancelRes.status, 200);
+  const cancelledOrder = await cancelRes.json();
+  const types = (cancelledOrder.activity || []).map((a) => a.eventType);
+  assert.deepEqual(types, ['CREATED', 'COPIED_AMOUNT', 'OPENED_WHATSAPP', 'CANCELLED']);
+  const cancelEvt = cancelledOrder.activity.find((a) => a.eventType === 'CANCELLED');
+  assert.match(cancelEvt.detail, /No envió comprobante/);
+
+  // Door scan against wrong event B -> 409 with Evento A hint
+  const wrongEvtScan = await fetch(`${BASE_URL}/api/door/scan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: doorCookie },
+    body: JSON.stringify({ eventId: evtB.id, query: order.qrToken }),
+  });
+  assert.equal(wrongEvtScan.status, 409);
+  const wrongData = await wrongEvtScan.json();
+  assert.match(wrongData.error, /Evento A/);
+
+  // Door scan unknown code -> 404 with scanned preview
+  const missingScan = await fetch(`${BASE_URL}/api/door/scan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: doorCookie },
+    body: JSON.stringify({ eventId: evtA.id, query: 'TOKEN-INEXISTENTE' }),
+  });
+  assert.equal(missingScan.status, 404);
+  const missingData = await missingScan.json();
+  assert.match(missingData.error, /TOKEN-INEXISTENTE/);
+});
